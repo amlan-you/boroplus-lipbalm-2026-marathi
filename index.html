@@ -363,6 +363,11 @@ function sfxEnd(tier){
   seq.forEach((m, i) => { note(n + i * .11, m, .5, 'sine', .14); note(n + i * .11, m + 12, .3, 'triangle', .03); });
   if (tier === 'high') note(n + seq.length * .11, 84, 1.1, 'sine', .12);
 }
+// the game starts only from Play Now
+$('play').addEventListener('pointerdown', e => {
+  e.stopPropagation(); if (started || endShown) return;
+  onInput(); startGame('touch');
+});
 const sndBtn = $('snd');
 sndBtn.addEventListener('pointerdown', e => {
   e.stopPropagation(); audioInit(); muted = !muted;
@@ -378,10 +383,10 @@ function onInput(){
   if (mode === 'idle') mode = 'play';
   if (autoMode){ autoMode = false; track('auto_off'); }
   if (!interacted){ interacted = true; track('first_interaction'); }
-  if (!started) startGame('touch');
 }
 wrap.addEventListener('pointerdown', e => {
   if (endShown) return;
+  if (!started && mode !== 'idle'){ onInput(); return; }  // before Play Now, taps do nothing
   const r = wrap.getBoundingClientRect();
   ptr = {x: e.clientX, startX: e.clientX, dragging: false, side: (e.clientX - r.left) < r.width / 2 ? -1 : 1, t0: t};
   onInput();
@@ -530,7 +535,7 @@ function showEnd(){
 // ================= update =================
 function update(dt){
   t += dt;
-  if (!started && !endShown && t >= START_AUTO) startGame('auto');
+  if (!started && !endShown && mode === 'idle' && t >= START_AUTO) startGame('auto');  // only the #idle preview starts itself
 
   // steering
   const lo = TUBE_W / 2 + 8, hi = W - TUBE_W / 2 - 8;
